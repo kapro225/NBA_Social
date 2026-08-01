@@ -294,14 +294,25 @@ def _send_email_async(email, subject, body_text, body_html):
     def _send():
         try:
             previous_timeout = socket.getdefaulttimeout()
+            previous_getaddrinfo = socket.getaddrinfo
             socket.setdefaulttimeout(30)
+            # Render nemá IPv6 -> vynutíme IPv4 (jinak ENETUNREACH)
+            socket.getaddrinfo = lambda *a, **kw: [
+                r for r in previous_getaddrinfo(*a, **kw) if r[0] == socket.AF_INET
+            ]
             try:
+                try:
+                    infos = previous_getaddrinfo(app.config['MAIL_SERVER'], app.config['MAIL_PORT'])
+                    app.logger.warning('SMTP adresy: %s', [(i[0].name, i[4][0]) for i in infos])
+                except Exception:
+                    pass
                 with app.app_context():
                     msg = Message(subject, sender=app.config['MAIL_USERNAME'], recipients=[email])
                     msg.body = body_text
                     msg.html = body_html
                     mail.send(msg)
             finally:
+                socket.getaddrinfo = previous_getaddrinfo
                 socket.setdefaulttimeout(previous_timeout)
         except Exception:
             app.logger.exception('Chyba při odesílání e-mailu (na pozadí)')
