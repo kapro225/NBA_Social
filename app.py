@@ -354,7 +354,7 @@ def _send_via_smtp(email, subject, body_text, body_html):
 
 def send_verification_email(email, code):
     subject = "Ověření účtu – NBA Social"
-    body = f"Tvůj ověřovací kód pro NBA Social je: {code}"
+    body = f"Tvůj ověřovací kód pro NBA Social je: {code}\n\nKód vyprší za 10 minut. E-mail nepřišel? Zkontroluj složku spam."
     html = f"""
     <html>
     <body style="font-family: Arial, sans-serif; background-color: #f3f4f6; padding: 20px;">
@@ -365,6 +365,7 @@ def send_verification_email(email, code):
                 {code}
             </div>
             <p style="font-size: 12px; color: #9ca3af; margin-top: 25px; text-align: center;">Kód vyprší za 10 minut.</p>
+            <p style="font-size: 12px; color: #9ca3af; text-align: center; margin-top: 10px;">E-mail nepřišel? Zkontroluj složku spam.</p>
         </div>
     </body>
     </html>
@@ -374,7 +375,7 @@ def send_verification_email(email, code):
 
 def send_password_reset_email(email, code):
     subject = "Obnova hesla – NBA Social"
-    body = f"Tvůj kód pro obnovu hesla je: {code}"
+    body = f"Tvůj kód pro obnovu hesla je: {code}\n\nE-mail nepřišel? Zkontroluj složku spam."
     html = f"""
     <html>
     <body style="font-family: Arial, sans-serif; background-color: #f3f4f6; padding: 20px;">
