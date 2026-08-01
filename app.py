@@ -15,6 +15,9 @@ from dotenv import load_dotenv
 from werkzeug.utils import secure_filename
 from werkzeug.middleware.proxy_fix import ProxyFix
 from sqlalchemy import inspect, text, func
+import cloudinary
+import cloudinary.uploader
+import cloudinary.api
 
 
 # Načtení proměnných prostředí ze souboru .env (do gitu se neverzuje)
@@ -64,6 +67,21 @@ if trusted_hosts:
     app.config['TRUSTED_HOSTS'] = [h.strip() for h in trusted_hosts.split(',') if h.strip()]
 # PREFERRED_URL_SCHEME: 'https', pokud HTTPS terminuje mimo aplikaci (defaultní je 'http' pro lokál)
 app.config['PREFERRED_URL_SCHEME'] = os.environ.get('PREFERRED_URL_SCHEME', 'http')
+
+# Konfigurace Cloudinary (úložiště videí a fotek)
+CLOUDINARY_CLOUD_NAME = os.environ.get('CLOUDINARY_CLOUD_NAME')
+CLOUDINARY_API_KEY = os.environ.get('CLOUDINARY_API_KEY')
+CLOUDINARY_API_SECRET = os.environ.get('CLOUDINARY_API_SECRET')
+if CLOUDINARY_CLOUD_NAME:
+    cloudinary.config(
+        cloud_name=CLOUDINARY_CLOUD_NAME,
+        api_key=CLOUDINARY_API_KEY,
+        api_secret=CLOUDINARY_API_SECRET,
+        secure=True,
+    )
+
+# Fallback avatar (když uživatel nemá nahranou profilovku)
+DEFAULT_AVATAR_URL = 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png'
 
 # 2. Inicializace doplňků
 db = SQLAlchemy(app)
@@ -284,6 +302,74 @@ def send_verification_email(email, code):
 
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+# --- CLOUDINARY POMOCNÉ FUNKCE (úložiště médií) ---
+
+def cloudinary_enabled():
+    return bool(CLOUDINARY_CLOUD_NAME)
+
+
+def cloudinary_upload(file_stream, folder, resource_type='auto'):
+    """Nahraje soubor na Cloudinary a vrátí (secure_url, public_id)."""
+    response = cloudinary.uploader.upload(
+        file_stream,
+        folder=folder,
+        resource_type=resource_type,
+        overwrite=True,
+    )
+    return response.get('secure_url'), response.get('public_id')
+
+
+def cloudinary_public_id_from_url(url):
+    """Vytáhne public_id z Cloudinary URL (https://res.cloudinary.com/x/{type}/upload/v1234/folder/id.ext)."""
+    marker = '/upload/'
+    idx = url.find(marker)
+    if idx == -1:
+        return None
+    rest = url[idx + len(marker):]
+    rest = re.sub(r'^v\d+/', '', rest)
+    rest = rest.split('?')[0]
+    return rest.rsplit('.', 1)[0]
+
+
+def cloudinary_delete(url, resource_type='image'):
+    """Smaže soubor z Cloudinary podle jeho URL."""
+    if not url or not url.startswith('http'):
+        return
+    public_id = cloudinary_public_id_from_url(url)
+    if not public_id:
+        return
+    try:
+        cloudinary.uploader.destroy(public_id, resource_type=resource_type)
+    except Exception:
+        app.logger.exception('Chyba při mazání souboru z Cloudinary')
+
+
+def delete_media_file(url, resource_type='image'):
+    """Smaže médium bez ohledu na to, kde je uložené (Cloudinary nebo lokální disk)."""
+    if not url:
+        return
+    if url.startswith('http'):
+        if cloudinary_enabled():
+            cloudinary_delete(url, resource_type=resource_type)
+        return
+    try:
+        file_path = url.lstrip('/')
+        if os.path.exists(file_path):
+            os.remove(file_path)
+    except Exception:
+        pass
+
+
+@app.template_filter('avatar')
+def avatar_filter(profile_pic):
+    """Vrátí URL profilovky (Cloudinary URL, lokální cesta nebo fallback)."""
+    if profile_pic and profile_pic != 'default.png':
+        if profile_pic.startswith('http'):
+            return profile_pic
+        return url_for('static', filename='uploads/' + profile_pic)
+    return DEFAULT_AVATAR_URL
 
 # --- AUTHENTICATION ROUTES ---
 @app.route('/register', methods=['GET', 'POST'])
@@ -787,12 +873,8 @@ def admin_report_action(report_id):
             post = Post.query.get(report.post_id)
             if post:
                 target_user_id = post.user_id
-                file_path = post.file_url.lstrip('/')
-                try:
-                    if os.path.exists(file_path):
-                        os.remove(file_path)
-                except Exception:
-                    pass
+                file_resource_type = 'video' if post.type == 'video' else 'image'
+                delete_media_file(post.file_url, resource_type=file_resource_type)
                 db.session.delete(post)
                 default_message = 'Tvůj příspěvek byl smazán administrátorem. Dodržuj prosím pravidla komunity.'
 
@@ -880,21 +962,28 @@ def upload():
             return redirect(request.url)
 
         filename = secure_filename(file.filename)
-        upload_folder = os.path.join('static', 'uploads')
-        os.makedirs(upload_folder, exist_ok=True)
-
-        # Unikátní název souboru, aby se nepřemazávaly
-        unique_filename = f"{int(datetime.utcnow().timestamp())}_{filename}"
-        file_path_on_disk = os.path.join(upload_folder, unique_filename)
-        file.save(file_path_on_disk)
-        file_url = f"/static/uploads/{unique_filename}"
-
-        # Detekce typu souboru podle přípony
         file_extension = filename.rsplit('.', 1)[-1].lower()
         post_type = 'video' if file_extension in {'mp4', 'webm', 'mov'} else 'image'
 
         try:
-            # Vytvoření a uložení samotného příspěvku
+            if cloudinary_enabled():
+                # Nahrání přímo na Cloudinary (video nebo obrázek)
+                stem = os.path.splitext(filename)[0]
+                unique_name = f"{int(datetime.utcnow().timestamp())}_{stem}"
+                file_url, _public_id = cloudinary_upload(
+                    file.stream,
+                    folder='hoopshub/posts',
+                    resource_type='video' if post_type == 'video' else 'image',
+                )
+            else:
+                # Lokální uložení (vývojový režim)
+                upload_folder = os.path.join('static', 'uploads')
+                os.makedirs(upload_folder, exist_ok=True)
+                unique_filename = f"{int(datetime.utcnow().timestamp())}_{filename}"
+                file_path_on_disk = os.path.join(upload_folder, unique_filename)
+                file.save(file_path_on_disk)
+                file_url = f"/static/uploads/{unique_filename}"
+
             new_post = Post(
                 user_id=current_user.id,
                 type=post_type,
@@ -911,11 +1000,12 @@ def upload():
         except Exception:
             db.session.rollback()
             # Pokud se něco nepovedlo, smažeme nahraný soubor, ať tu nestraší
-            try:
-                if os.path.exists(file_path_on_disk):
-                    os.remove(file_path_on_disk)
-            except Exception:
-                pass
+            if not cloudinary_enabled():
+                try:
+                    if os.path.exists(file_path_on_disk):
+                        os.remove(file_path_on_disk)
+                except Exception:
+                    pass
 
             app.logger.exception('Chyba při ukládání příspěvku do databáze')
             flash('Chyba při ukládání příspěvku. Zkus to prosím později.', 'danger')
@@ -970,13 +1060,27 @@ def profile():
                 if file.filename == '':
                     flash('Nebyl vybrán žádný soubor.', 'danger')
                 elif file and allowed_file(file.filename):
-                    os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
-                    filename = f"user_{current_user.id}_{secure_filename(file.filename)}"
-                    file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
-                    
-                    current_user.profile_pic = filename
-                    db.session.commit()
-                    flash('Profilová fotka byla změněna.', 'success')
+                    try:
+                        if cloudinary_enabled():
+                            stem = os.path.splitext(secure_filename(file.filename))[0]
+                            avatar_url, _pid = cloudinary_upload(
+                                file.stream,
+                                folder='hoopshub/avatars',
+                                resource_type='image',
+                            )
+                            # Smažeme starou profilovku (Cloudinary i lokální)
+                            delete_media_file(current_user.profile_pic, resource_type='image')
+                            current_user.profile_pic = avatar_url
+                        else:
+                            os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+                            filename = f"user_{current_user.id}_{secure_filename(file.filename)}"
+                            file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
+                            current_user.profile_pic = filename
+                        db.session.commit()
+                        flash('Profilová fotka byla změněna.', 'success')
+                    except Exception:
+                        app.logger.exception('Chyba při nahrávání profilové fotky')
+                        flash('Profilovou fotku se nepodařilo nahrát. Zkus to prosím později.', 'danger')
                 else:
                     flash('Nepovolený formát obrázku (povoleno: JPG, PNG, GIF).', 'danger')
 
@@ -994,12 +1098,8 @@ def delete_post(post_id):
         flash('Příspěvek nebyl nalezen nebo k němu nemáte oprávnění.', 'danger')
         return redirect(url_for('profile', tab='prispevky'))
 
-    file_path = post.file_url.lstrip('/')
-    try:
-        if os.path.exists(file_path):
-            os.remove(file_path)
-    except Exception:
-        pass
+    file_resource_type = 'video' if post.type == 'video' else 'image'
+    delete_media_file(post.file_url, resource_type=file_resource_type)
 
     db.session.delete(post)
     db.session.commit()
@@ -1016,22 +1116,13 @@ def delete_account():
 
     user_id = current_user.id
 
-    # Smažeme soubory příspěvků a profilovou fotku z disku
+    # Smažeme soubory příspěvků a profilovou fotku (Cloudinary i lokální disk)
     for post in Post.query.filter_by(user_id=user_id).all():
-        file_path = post.file_url.lstrip('/')
-        try:
-            if os.path.exists(file_path):
-                os.remove(file_path)
-        except Exception:
-            pass
+        file_resource_type = 'video' if post.type == 'video' else 'image'
+        delete_media_file(post.file_url, resource_type=file_resource_type)
 
     if current_user.profile_pic and current_user.profile_pic != 'default.png':
-        pic_path = os.path.join(app.config['UPLOAD_FOLDER'], current_user.profile_pic)
-        try:
-            if os.path.exists(pic_path):
-                os.remove(pic_path)
-        except Exception:
-            pass
+        delete_media_file(current_user.profile_pic, resource_type='image')
 
     # Kaskádové smazání: příspěvky, lajky, komentáře, nahlášení i notifikace
     db.session.delete(current_user)

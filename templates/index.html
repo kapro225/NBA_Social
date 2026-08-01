@@ -55,7 +55,7 @@
 
             <div class="topbar-user">
                 <a href="{{ url_for('profile') }}" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit;">
-                    <img src="{{ url_for('static', filename='uploads/' + current_user.profile_pic) if current_user.profile_pic != 'default.png' else 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png' }}" alt="Avatar" class="avatar">
+                    <img src="{{ current_user.profile_pic | avatar }}" alt="Avatar" class="avatar">
                     <span class="topbar-username">{{ current_user.username }}</span>
                 </a>
             </div>
@@ -220,7 +220,7 @@
 
                             <div class="post-author">
                                 <div class="post-avatar-wrap">
-                                    <img src="{{ url_for('static', filename='uploads/' + post.author.profile_pic) if post.author.profile_pic != 'default.png' else 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png' }}" alt="Avatar" class="post-avatar">
+                                    <img src="{{ post.author.profile_pic | avatar }}" alt="Avatar" class="post-avatar">
                                 </div>
                                 
                                 <div>

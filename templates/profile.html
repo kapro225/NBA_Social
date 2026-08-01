@@ -130,7 +130,7 @@
     <div class="profile-container">
         
         <div class="profile-sidebar">
-            <img src="{{ url_for('static', filename='uploads/' + current_user.profile_pic) if current_user.profile_pic != 'default.png' else 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png' }}" alt="Avatar" class="avatar-huge">
+            <img src="{{ current_user.profile_pic | avatar }}" alt="Avatar" class="avatar-huge">
             <h2 style="font-family: 'Barlow Condensed', sans-serif; font-size: 1.8rem; margin: 0; color: #fff; letter-spacing: 0.02em;">{{ current_user.username }}</h2>
             <p style="color: var(--text-muted); font-size: 0.9rem; margin: 5px 0 10px 0;">{{ current_user.email }}</p>
             
