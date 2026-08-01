@@ -462,6 +462,23 @@ def avatar_filter(profile_pic):
         return url_for('static', filename='uploads/' + profile_pic)
     return DEFAULT_AVATAR_URL
 
+
+@app.template_filter('poster')
+def poster_filter(file_url):
+    """Vrátí miniaturu (poster) videa z Cloudinary, jinak prázdný řetězec."""
+    if not file_url or 'res.cloudinary.com' not in file_url or '/video/upload/' not in file_url:
+        return ''
+    marker = '/upload/'
+    idx = file_url.find(marker)
+    if idx == -1:
+        return ''
+    version = re.match(r'v\d+/', file_url[idx + len(marker):])
+    version_part = version.group(0) if version else ''
+    public_id = cloudinary_public_id_from_url(file_url)
+    if not public_id:
+        return ''
+    return f"{file_url[:idx]}/upload/so_auto,w_600,f_jpg/{version_part}{public_id}.jpg"
+
 # --- AUTHENTICATION ROUTES ---
 @app.route('/register', methods=['GET', 'POST'])
 def register():

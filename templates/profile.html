@@ -256,7 +256,7 @@
                                     <a href="{{ url_for('view_post', post_id=post.id) }}" style="text-decoration:none; color:inherit;">
                                     <div class="post-thumb">
                                         {% if post.type == 'video' %}
-                                            <video src="{{ post.file_url }}" preload="none" muted></video>
+                                            <video src="{{ post.file_url }}" poster="{{ post.file_url | poster }}" preload="none" muted></video>
                                             <div class="post-play-overlay"><i class="ti ti-player-play-filled" aria-hidden="true"></i></div>
                                             <span class="post-duration">--:--</span>
                                         {% else %}
