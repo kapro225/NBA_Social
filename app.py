@@ -3,6 +3,8 @@ import re
 import time
 import random
 import functools
+import threading
+import socket
 from collections import defaultdict
 from datetime import datetime
 from flask import Flask, render_template, request, redirect, url_for, flash, session, jsonify, abort
@@ -287,11 +289,29 @@ def is_password_valid(password):
         return False, "Heslo musí obsahovat alespoň jeden speciální znak."
     return True, ""
 
+def _send_email_async(email, subject, body_text, body_html):
+    """Odešle e-mail na pozadí, aby request nikdy nezablokoval (SMTP timeout 30 s)."""
+    def _send():
+        try:
+            previous_timeout = socket.getdefaulttimeout()
+            socket.setdefaulttimeout(30)
+            try:
+                with app.app_context():
+                    msg = Message(subject, sender=app.config['MAIL_USERNAME'], recipients=[email])
+                    msg.body = body_text
+                    msg.html = body_html
+                    mail.send(msg)
+            finally:
+                socket.setdefaulttimeout(previous_timeout)
+        except Exception:
+            app.logger.exception('Chyba při odesílání e-mailu (na pozadí)')
+    threading.Thread(target=_send, daemon=True).start()
+
+
 def send_verification_email(email, code):
     subject = "Ověření účtu – NBA Social"
-    msg = Message(subject, sender=app.config['MAIL_USERNAME'], recipients=[email])
-    msg.body = f"Tvůj ověřovací kód pro NBA Social je: {code}"
-    msg.html = f"""
+    body = f"Tvůj ověřovací kód pro NBA Social je: {code}"
+    html = f"""
     <html>
     <body style="font-family: Arial, sans-serif; background-color: #f3f4f6; padding: 20px;">
         <div style="max-width: 500px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
@@ -305,7 +325,26 @@ def send_verification_email(email, code):
     </body>
     </html>
     """
-    mail.send(msg)
+    _send_email_async(email, subject, body, html)
+
+
+def send_password_reset_email(email, code):
+    subject = "Obnova hesla – NBA Social"
+    body = f"Tvůj kód pro obnovu hesla je: {code}"
+    html = f"""
+    <html>
+    <body style="font-family: Arial, sans-serif; background-color: #f3f4f6; padding: 20px;">
+        <div style="max-width: 500px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+            <h2 style="color: #ea580c; text-align: center;">Obnova hesla 🏀</h2>
+            <p>Zaznamenali jsme žádost o resetování hesla. Zadej tento kód v aplikaci:</p>
+            <div style="background-color: #fff7ed; padding: 15px; border-radius: 8px; text-align: center; font-size: 32px; font-weight: bold; color: #ea580c; letter-spacing: 5px;">
+                {code}
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+    _send_email_async(email, subject, body, html)
 
 
 def allowed_file(filename):
@@ -414,16 +453,11 @@ def register():
         db.session.add(new_user)
         db.session.commit()
         
-        try:
-            send_verification_email(email, code)
-            session['verify_user_id'] = new_user.id
-            session['verify_code_created'] = int(time.time())
-            flash('Registrace úspěšná. Zadej ověřovací kód z e-mailu.', 'success')
-            return redirect(url_for('verify_code'))
-        except Exception as e:
-            app.logger.exception('Chyba při odesílání ověřovacího e-mailu')
-            flash('Nepodařilo se odeslat ověřovací e-mail. Zkus to prosím později.', 'danger')
-            return redirect(url_for('register'))
+        session['verify_user_id'] = new_user.id
+        session['verify_code_created'] = int(time.time())
+        send_verification_email(email, code)
+        flash('Registrace úspěšná. Zadej ověřovací kód z e-mailu.', 'success')
+        return redirect(url_for('verify_code'))
             
     return render_template('register.html')
 
@@ -514,24 +548,7 @@ def forgot_password():
             code = str(random.randint(100000, 999999))
             user.verification_code = code
             db.session.commit()
-            
-            subject = "Obnova hesla – NBA Social"
-            msg = Message(subject, sender=app.config['MAIL_USERNAME'], recipients=[email])
-            msg.body = f"Tvůj kód pro obnovu hesla je: {code}"
-            msg.html = f"""
-            <html>
-            <body style="font-family: Arial, sans-serif; background-color: #f3f4f6; padding: 20px;">
-                <div style="max-width: 500px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px;">
-                    <h2 style="color: #ea580c; text-align: center;">Obnova hesla 🏀</h2>
-                    <p>Zaznamenali jsme žádost o resetování hesla. Zadej tento kód v aplikaci:</p>
-                    <div style="background-color: #fff7ed; padding: 15px; border-radius: 8px; text-align: center; font-size: 32px; font-weight: bold; color: #ea580c; letter-spacing: 5px;">
-                        {code}
-                    </div>
-                </div>
-            </body>
-            </html>
-            """
-            mail.send(msg)
+            send_password_reset_email(email, code)
             
             session['reset_user_id'] = user.id
             session['reset_code_created'] = int(time.time())
@@ -611,13 +628,8 @@ def resend_code():
         user.verification_code = code
         session['verify_code_created'] = int(time.time())
         db.session.commit()
-        
-        try:
-            send_verification_email(user.email, code)
-            flash('Nový ověřovací kód byl odeslán na tvůj e-mail.', 'success')
-        except Exception:
-            app.logger.exception('Chyba při opětovném odesílání ověřovacího e-mailu')
-            flash('Nepodařilo se odeslat e-mail. Zkus to prosím později.', 'danger')
+        send_verification_email(user.email, code)
+        flash('Nový ověřovací kód byl odeslán na tvůj e-mail.', 'success')
             
     return redirect(url_for('verify_code'))
 
