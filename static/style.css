@@ -1283,7 +1283,15 @@ body.modal-open .app-alerts {
   .sidebar.open { transform: translateX(0); }
   .notification-page { margin: 80px auto 40px; padding: 0 12px; }
   .post-full { margin: 70px auto; padding: 12px; }
-  .app-alerts { right: 0.75rem; left: 0.75rem; }
+  .app-alerts {
+    top: 50%;
+    transform: translateY(-50%);
+    left: 0.75rem;
+    right: 0.75rem;
+    align-items: center;
+    max-width: none;
+  }
+  .app-alerts .alert { text-align: center; }
 }
 
 @media (max-width: 420px) {
