@@ -44,6 +44,12 @@ app.config['SECRET_KEY'] = _env_required('SECRET_KEY')
 app.config['SQLALCHEMY_DATABASE_URI'] = _env_required('DATABASE_URL')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
+# SSL připojení k databázi (vyžaduje Aiven). Zapne se proměnnou DB_SSL=true.
+engine_options = {'pool_pre_ping': True}  # automatické obnovení po nečinnosti / výpadku
+if os.environ.get('DB_SSL', '').lower() in ('1', 'true', 'required', 'yes'):
+    engine_options['connect_args'] = {'ssl': {'verify_mode': 'required'}}
+app.config['SQLALCHEMY_ENGINE_OPTIONS'] = engine_options
+
 # Konfigurace e-mailového serveru
 app.config['MAIL_SERVER'] = 'smtp.gmail.com'
 app.config['MAIL_PORT'] = 587
