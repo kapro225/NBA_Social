@@ -210,13 +210,14 @@ def set_security_headers(response):
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
     response.headers['X-XSS-Protection'] = '1; mode=block'
+    cloudinary_src = 'https://res.cloudinary.com ' if CLOUDINARY_CLOUD_NAME else ''
     response.headers['Content-Security-Policy'] = (
         "default-src 'self'; "
         "script-src 'self' 'unsafe-inline'; "
         "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
         "font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com; "
-        "img-src 'self' data:; "
-        "media-src 'self'; "
+        "img-src 'self' data: " + cloudinary_src + "; "
+        "media-src 'self' " + cloudinary_src + "; "
         "connect-src 'self'; "
         "frame-ancestors 'self'"
     )
