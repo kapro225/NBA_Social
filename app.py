@@ -45,9 +45,10 @@ app.config['SQLALCHEMY_DATABASE_URI'] = _env_required('DATABASE_URL')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 # SSL připojení k databázi (vyžaduje Aiven). Zapne se proměnnou DB_SSL=true.
+# Režim 'none' odpovídá Aivenovu "ssl-mode=REQUIRED" (šifrovaný tunel bez ověření CA).
 engine_options = {'pool_pre_ping': True}  # automatické obnovení po nečinnosti / výpadku
 if os.environ.get('DB_SSL', '').lower() in ('1', 'true', 'required', 'yes'):
-    engine_options['connect_args'] = {'ssl': {'verify_mode': 'required'}}
+    engine_options['connect_args'] = {'ssl': {'verify_mode': 'none'}}
 app.config['SQLALCHEMY_ENGINE_OPTIONS'] = engine_options
 
 # Konfigurace e-mailového serveru
