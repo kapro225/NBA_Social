@@ -53,12 +53,15 @@ if os.environ.get('DB_SSL', '').lower() in ('1', 'true', 'required', 'yes'):
     engine_options['connect_args'] = {'ssl': {'verify_mode': 'none'}}
 app.config['SQLALCHEMY_ENGINE_OPTIONS'] = engine_options
 
-# Konfigurace e-mailového serveru
+# E-mail: primárně SendGrid API (funguje i z Renderu, port 443).
+# SMTP (Gmail) zůstává jako fallback pro lokální vývoj.
+SENDGRID_API_KEY = os.environ.get('SENDGRID_API_KEY')
+MAIL_FROM_EMAIL = os.environ.get('MAIL_FROM', 'kajaprochazka2@gmail.com')
 app.config['MAIL_SERVER'] = 'smtp.gmail.com'
 app.config['MAIL_PORT'] = 587
 app.config['MAIL_USE_TLS'] = True
-app.config['MAIL_USERNAME'] = _env_required('MAIL_USERNAME')
-app.config['MAIL_PASSWORD'] = _env_required('MAIL_PASSWORD')
+app.config['MAIL_USERNAME'] = os.environ.get('MAIL_USERNAME', '')
+app.config['MAIL_PASSWORD'] = os.environ.get('MAIL_PASSWORD', '')
 app.config['MAIL_SUPPRESS_SEND'] = False
 app.config['TESTING'] = False
 
@@ -290,33 +293,63 @@ def is_password_valid(password):
     return True, ""
 
 def _send_email_async(email, subject, body_text, body_html):
-    """Odešle e-mail na pozadí, aby request nikdy nezablokoval (SMTP timeout 30 s)."""
+    """Odešle e-mail na pozadí, aby request nikdy nezablokoval."""
     def _send():
         try:
-            previous_timeout = socket.getdefaulttimeout()
-            previous_getaddrinfo = socket.getaddrinfo
-            socket.setdefaulttimeout(30)
-            # Render nemá IPv6 -> vynutíme IPv4 (jinak ENETUNREACH)
-            socket.getaddrinfo = lambda *a, **kw: [
-                r for r in previous_getaddrinfo(*a, **kw) if r[0] == socket.AF_INET
-            ]
-            try:
-                try:
-                    infos = previous_getaddrinfo(app.config['MAIL_SERVER'], app.config['MAIL_PORT'])
-                    app.logger.warning('SMTP adresy: %s', [(i[0].name, i[4][0]) for i in infos])
-                except Exception:
-                    pass
-                with app.app_context():
-                    msg = Message(subject, sender=app.config['MAIL_USERNAME'], recipients=[email])
-                    msg.body = body_text
-                    msg.html = body_html
-                    mail.send(msg)
-            finally:
-                socket.getaddrinfo = previous_getaddrinfo
-                socket.setdefaulttimeout(previous_timeout)
+            if SENDGRID_API_KEY:
+                _send_via_sendgrid(email, subject, body_text, body_html)
+            else:
+                _send_via_smtp(email, subject, body_text, body_html)
         except Exception:
             app.logger.exception('Chyba při odesílání e-mailu (na pozadí)')
     threading.Thread(target=_send, daemon=True).start()
+
+
+def _send_via_sendgrid(email, subject, body_text, body_html):
+    """Odešle e-mail přes SendGrid HTTP API (port 443 -> funguje i na Renderu)."""
+    import json
+    import urllib.request
+
+    payload = {
+        "personalizations": [{"to": [{"email": email}]}],
+        "from": {"email": MAIL_FROM_EMAIL, "name": "HoopsHub"},
+        "subject": subject,
+        "content": [
+            {"type": "text/plain", "value": body_text},
+            {"type": "text/html", "value": body_html},
+        ],
+    }
+    req = urllib.request.Request(
+        "https://api.sendgrid.com/v3/mail/send",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": "Bearer " + SENDGRID_API_KEY,
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        if resp.status >= 300:
+            raise RuntimeError("SendGrid odpověděl statusem %d" % resp.status)
+
+
+def _send_via_smtp(email, subject, body_text, body_html):
+    """Fallback přes SMTP (Gmail) — primárně pro lokální vývoj."""
+    previous_timeout = socket.getdefaulttimeout()
+    previous_getaddrinfo = socket.getaddrinfo
+    socket.setdefaulttimeout(30)
+    socket.getaddrinfo = lambda *a, **kw: [
+        r for r in previous_getaddrinfo(*a, **kw) if r[0] == socket.AF_INET
+    ]
+    try:
+        with app.app_context():
+            msg = Message(subject, sender=app.config['MAIL_USERNAME'], recipients=[email])
+            msg.body = body_text
+            msg.html = body_html
+            mail.send(msg)
+    finally:
+        socket.getaddrinfo = previous_getaddrinfo
+        socket.setdefaulttimeout(previous_timeout)
 
 
 def send_verification_email(email, code):
