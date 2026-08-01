@@ -504,8 +504,12 @@ def register():
             flash(error_msg, 'danger')
             return redirect(url_for('register'))
         
-        if User.query.filter_by(email=email).first() or User.query.filter_by(username=username).first():
-            flash('Registrace se nezdařila, zkontroluj zadané údaje.', 'danger')
+        if User.query.filter_by(username=username).first():
+            flash(f'Uživatelské jméno „{username}" je už zabrané. Zkus jiné.', 'danger')
+            return redirect(url_for('register'))
+
+        if User.query.filter_by(email=email).first():
+            flash(f'Na e-mail „{email}" už existuje účet. Zkus se přihlásit.', 'danger')
             return redirect(url_for('register'))
         
         code = str(random.randint(100000, 999999))
