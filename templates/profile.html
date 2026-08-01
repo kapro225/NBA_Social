@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Můj Profil - HoopsHub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+    <style>
+        /* RESET globálního centrování z body pro profilovou stránku */
+        html, body.profile-page {
+            display: block !important;
+            min-height: 100vh;
+            background-color: var(--bg-deep);
+            overflow-y: auto;
+            padding: 0;
+            margin: 0;
+        }
+
+        .profile-container { 
+            max-width: 1100px; 
+            margin: 50px auto; 
+            padding: 0 20px; 
+            display: flex; 
+            gap: 30px;
+            align-items: flex-start;
+        }
+        
+        .profile-sidebar { 
+            flex: 1; 
+            background: var(--bg-card); 
+            border: 1px solid var(--border); 
+            border-radius: 16px; 
+            padding: 30px 20px; 
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .profile-content { 
+            flex: 2.5; 
+            background: var(--bg-card); 
+            border: 1px solid var(--border); 
+            border-radius: 16px; 
+            padding: 40px; 
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .avatar-huge { 
+            width: 110px; 
+            height: 110px; 
+            border-radius: 50%; 
+            object-fit: cover; 
+            border: 3px solid var(--orange); 
+            margin-bottom: 15px; 
+        }
+        
+        /* Barvy rolí */
+        .role-badge { 
+            display: inline-block; 
+            padding: 6px 14px; 
+            border-radius: 20px; 
+            font-size: 0.8rem; 
+            font-weight: 700; 
+            text-transform: uppercase; 
+            margin-top: 8px; 
+            letter-spacing: 0.05em;
+        }
+        .role-admin { background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); }
+        .role-creator { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
+        .role-none { background: rgba(255, 255, 255, 0.05); color: var(--text-muted); border: 1px solid var(--border); }
+
+        /* Menu pro přepínání sekcí */
+        .profile-menu { list-style: none; padding: 0; margin: 30px 0 0 0; text-align: left; border-top: 1px solid var(--border); padding-top: 20px; }
+        .profile-menu-item { padding: 12px 15px; border-radius: 10px; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 12px; font-weight: 500; margin-bottom: 8px; transition: all 0.2s ease; }
+        .profile-menu-item:hover { background: rgba(255,255,255,0.02); color: var(--text); }
+        .profile-menu-item.active { background: var(--orange-glow); color: var(--orange); font-weight: 600; }
+
+        /* Skrývání sekcí */
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .form-group { margin-bottom: 22px; text-align: left; }
+        .form-group label { display: block; color: var(--text-muted); margin-bottom: 8px; font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+        
+        .profile-input {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 16px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .profile-input:focus { border-color: var(--border-focus); }
+
+        /* Responsivita pro mobilní zařízení */
+        @media (max-width: 768px) {
+            .profile-container {
+                flex-direction: column;
+                gap: 20px;
+                margin: 40px auto;
+                padding: 0 14px;
+            }
+            .profile-sidebar {
+                flex: none;
+                width: 100%;
+            }
+            .profile-content {
+                flex: none;
+                width: 100%;
+                padding: 24px 18px;
+            }
+            .profile-menu {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+            .profile-menu-item {
+                flex: 1 1 45%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body class="profile-page">
+
+    <div class="profile-container">
+        
+        <div class="profile-sidebar">
+            <img src="{{ url_for('static', filename='uploads/' + current_user.profile_pic) if current_user.profile_pic != 'default.png' else 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png' }}" alt="Avatar" class="avatar-huge">
+            <h2 style="font-family: 'Barlow Condensed', sans-serif; font-size: 1.8rem; margin: 0; color: #fff; letter-spacing: 0.02em;">{{ current_user.username }}</h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin: 5px 0 10px 0;">{{ current_user.email }}</p>
+            
+            {% if current_user.role == 'admin' %}
+                <span class="role-badge role-admin">Administrator</span>
+            {% elif current_user.role == 'creator' %}
+                <span class="role-badge role-creator">Creator</span>
+            {% else %}
+                <span class="role-badge role-none">Žádná role</span>
+            {% endif %}
+
+            <ul class="profile-menu">
+                <li class="profile-menu-item {% if active_tab == 'info' %}active{% endif %}" onclick="switchTab('info')"><i class="ti ti-user" style="font-size: 1.2rem;"></i> Info</li>
+                <li class="profile-menu-item {% if active_tab == 'nastaveni' %}active{% endif %}" onclick="switchTab('nastaveni')"><i class="ti ti-settings" style="font-size: 1.2rem;"></i> Nastavení</li>
+                <li class="profile-menu-item {% if active_tab == 'prispevky' %}active{% endif %}" onclick="switchTab('prispevky')"><i class="ti ti-video" style="font-size: 1.2rem;"></i> Moje příspěvky</li>
+                <li class="profile-menu-item" style="margin-top: 25px; border-top: 1px solid var(--border); padding-top: 15px;">
+                    <a href="{{ url_for('index') }}" style="color: inherit; text-decoration: none; display: flex; align-items: center; gap: 12px; width: 100%;">
+                        <i class="ti ti-arrow-left" style="font-size: 1.2rem;"></i> Zpět na Feed
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="profile-content">
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}" style="margin-bottom: 25px; padding: 14px 18px; border-radius: 10px; background: rgba(255,255,255,0.03); border-left: 4px solid var(--orange); color: #fff;">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div id="tab-info" class="tab-content {% if active_tab == 'info' %}active{% endif %}">
+                <h3 style="font-family: 'Barlow Condensed', sans-serif; font-size: 2.2rem; color: var(--text); text-transform: uppercase; margin-top: 0; letter-spacing: 0.02em;">Profilové Informace</h3>
+                <hr style="border: none; border-top: 1px solid var(--border); margin: 20px 0 30px 0;">
+                
+                <div style="background: rgba(0,0,0,0.15); padding: 25px; border-radius: 12px; border: 1px solid var(--border);">
+                    <p style="margin: 0 0 18px 0; display: flex; flex-direction: column; gap: 4px;"><span style="color: var(--text-muted); font-size: 0.8rem; font-weight: bold; text-transform: uppercase;">Uživatelské jméno</span> <span style="color:#fff; font-size: 1.1rem; font-weight: 500;">{{ current_user.username }}</span></p>
+                    <p style="margin: 0 0 18px 0; display: flex; flex-direction: column; gap: 4px;"><span style="color: var(--text-muted); font-size: 0.8rem; font-weight: bold; text-transform: uppercase;">E-mailová adresa</span> <span style="color:#fff; font-size: 1.1rem; font-weight: 500;">{{ current_user.email }}</span></p>
+                    <p style="margin: 0; display: flex; flex-direction: column; gap: 4px;"><span style="color: var(--text-muted); font-size: 0.8rem; font-weight: bold; text-transform: uppercase;">Biografie (Bio)</span></p>
+                    <p style="color: var(--text); background: rgba(255,255,255,0.02); border: 1px solid var(--border); padding: 15px; border-radius: 10px; margin-top: 6px; font-style: italic; line-height: 1.5;">
+                        {{ current_user.bio if current_user.bio else 'Tento uživatel zatím nemá žádné bio.' }}
+                    </p>
+                </div>
+            </div>
+
+            <div id="tab-nastaveni" class="tab-content {% if active_tab == 'nastaveni' %}active{% endif %}">
+                <h3 style="font-family: 'Barlow Condensed', sans-serif; font-size: 2.2rem; color: var(--text); text-transform: uppercase; margin-top: 0; letter-spacing: 0.02em;">Úprava Účtu</h3>
+                <hr style="border: none; border-top: 1px solid var(--border); margin: 20px 0 30px 0;">
+
+                <form method="POST" enctype="multipart/form-data" style="margin-bottom: 30px; background: rgba(255,255,255,0.01); border: 1px solid var(--border); padding: 25px; border-radius: 12px;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="upload_avatar">
+                    <h4 style="margin-top: 0; margin-bottom: 15px; color: #fff; font-size: 1.1rem;">Změnit profilovou fotku</h4>
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;">
+                        <input type="file" name="avatar" accept="image/*" required style="color: var(--text-muted); font-size: 0.9rem;">
+                        <button type="submit" class="btn-primary" style="width: auto; padding: 10px 25px; font-size: 0.9rem;">Nahrát fotku</button>
+                    </div>
+                </form>
+
+                <form method="POST" style="margin-bottom: 30px; background: rgba(255,255,255,0.01); border: 1px solid var(--border); padding: 25px; border-radius: 12px;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="update_info">
+                    <h4 style="margin-top: 0; margin-bottom: 20px; color: #fff; font-size: 1.1rem;">Základní údaje</h4>
+                    <div class="form-group">
+                        <label>Zobrazované jméno</label>
+                        <input type="text" name="username" value="{{ current_user.username }}" class="profile-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label>O mně (Bio)</label>
+                        <textarea name="bio" class="profile-input" style="height: 100px; resize: none; line-height: 1.5;">{{ current_user.bio }}</textarea>
+                    </div>
+                    <button type="submit" class="btn-primary" style="width: auto; padding: 12px 30px; font-size: 0.9rem;">Uložit změny</button>
+                </form>
+
+                <form method="POST" style="background: rgba(255,255,255,0.01); border: 1px solid var(--border); padding: 25px; border-radius: 12px;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="change_password">
+                    <h4 style="margin-top: 0; margin-bottom: 20px; color: #fff; font-size: 1.1rem;">Změna hesla</h4>
+                    <div class="form-group">
+                        <label>Nové heslo</label>
+                        <input type="password" name="password" class="profile-input" placeholder="••••••••" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Potvrzení hesla</label>
+                        <input type="password" name="password_confirm" class="profile-input" placeholder="••••••••" required>
+                    </div>
+                    <button type="submit" class="btn-primary" style="width: auto; padding: 12px 30px; background: var(--danger); font-size: 0.9rem;">Změnit heslo</button>
+                </form>
+
+                {% if current_user.role != 'admin' %}
+                <form method="POST" action="{{ url_for('delete_account') }}" style="margin-top: 30px; background: rgba(239,68,68,0.05); border: 1px solid rgba(239,68,68,0.3); padding: 25px; border-radius: 12px;" onsubmit="return confirm('Opravdu chceš smazat svůj účet? Tato akce je nevratná a smaže všechny tvé příspěvky, komentáře i lajky.');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <h4 style="margin-top: 0; margin-bottom: 10px; color: #fbb6b6; font-size: 1.1rem;">Smazat účet</h4>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px; line-height: 1.5;">Tímto trvale smažeš svůj účet i veškerý svůj obsah. Akci nelze vrátit zpět.</p>
+                    <button type="submit" class="btn-primary" style="width: auto; padding: 12px 30px; background: var(--danger); font-size: 0.9rem;">Smazat účet natrvalo</button>
+                </form>
+                {% endif %}
+            </div>
+
+            <div id="tab-prispevky" class="tab-content {% if active_tab == 'prispevky' %}active{% endif %}">
+                <h3 style="font-family: 'Barlow Condensed', sans-serif; font-size: 2.2rem; color: var(--text); text-transform: uppercase; margin-top: 0; letter-spacing: 0.02em;">Moje příspěvky</h3>
+                <hr style="border: none; border-top: 1px solid var(--border); margin: 20px 0 30px 0;">
+
+                {% if current_user.role not in ['creator', 'admin'] %}
+                    <div style="text-align: center; padding: 50px 20px;">
+                        <i class="ti ti-lock" style="font-size: 4rem; color: var(--text-muted); display: block; margin-bottom: 20px;"></i>
+                        <p style="color: var(--text); font-size: 1.1rem; margin-bottom: 20px; max-width: 450px; margin-left: auto; margin-right: auto; line-height: 1.5;">Nemáte žádné nahrané příspěvky, pro nahrání se staňte creatorem.</p>
+                        <a href="{{ url_for('become_creator') }}" class="btn-primary" style="display: inline-block; width: auto; padding: 12px 30px; font-size: 0.9rem;">Chci roli Creatora</a>
+                    </div>
+                {% else %}
+                    {% if not user_posts %}
+                        <div style="text-align: center; padding: 50px 20px;">
+                            <i class="ti ti-video-off" style="font-size: 4rem; color: var(--orange); display: block; margin-bottom: 20px; opacity: 0.8;"></i>
+                            <p style="color: var(--text); font-size: 1.1rem; margin-bottom: 20px; line-height: 1.5;">Nemáte žádné příspěvky, nahrajte svůj první kliknutím.</p>
+                            <a href="{{ url_for('upload') }}" class="btn-primary" style="display: inline-block; width: auto; padding: 12px 30px; font-size: 0.9rem;"><i class="ti ti-plus" style="vertical-align: middle; margin-right: 5px;"></i> Nahrát první příspěvek</a>
+                        </div>
+                    {% else %}
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px;">
+                            {% for post in user_posts %}
+                                <article class="post-card" style="background: rgba(255,255,255,0.02); border-color: rgba(255,255,255,0.08);">
+                                    <a href="{{ url_for('view_post', post_id=post.id) }}" style="text-decoration:none; color:inherit;">
+                                    <div class="post-thumb">
+                                        {% if post.type == 'video' %}
+                                            <video src="{{ post.file_url }}" preload="none" muted></video>
+                                            <div class="post-play-overlay"><i class="ti ti-player-play-filled" aria-hidden="true"></i></div>
+                                            <span class="post-duration">--:--</span>
+                                        {% else %}
+                                            <img src="{{ post.file_url }}" alt="Můj příspěvek" loading="lazy">
+                                        {% endif %}
+                                    </div>
+                                    </a>
+                                    <div class="post-info" style="padding: 12px 14px 14px;">
+                                        <p class="post-caption" style="display:block; word-break: break-word;">{{ post.caption or 'Bez popisku' }}</p>
+                                        <div class="post-meta" style="margin-top: 8px; display:flex; justify-content:space-between; gap: 10px;">
+                                            <span style="font-size: 11px; color: var(--text-muted);">{{ post.created_at.strftime('%d.%m.%Y') }}</span>
+                                            <form action="{{ url_for('delete_post', post_id=post.id) }}" method="POST" style="margin:0;">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button type="submit" class="action-btn" style="background: rgba(239,68,68,0.08); color: #fbb6b6; border-color: rgba(239,68,68,0.25);">Smazat</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </article>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        function switchTab(tabName) {
+            // Skryjeme všechny sekce
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            // Odebereme aktivní třídu ze všech menu položek
+            document.querySelectorAll('.profile-menu-item').forEach(item => item.classList.remove('active'));
+            
+            // Aktivujeme vybranou sekci
+            document.getElementById('tab-' + tabName).classList.add('active');
+            
+            // Přidáme aktivní třídu elementu, na který se kliknulo
+            event.currentTarget.classList.add('active');
+        }
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function(){
+            document.querySelectorAll('.post-thumb video').forEach(video => {
+                video.addEventListener('loadedmetadata', () => {
+                    const dur = Math.floor(video.duration || 0);
+                    const el = video.closest('.post-thumb').querySelector('.post-duration');
+                    if (el) el.textContent = (function(sec){
+                        if (!sec) return '--:--';
+                        const h = Math.floor(sec/3600);
+                        const m = Math.floor((sec%3600)/60);
+                        const s = sec%60;
+                        if (h>0) return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+                        return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+                    })(dur);
+                });
+            });
+        });
+    </script>
+</body>
+</html>

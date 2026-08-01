@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registrace - NBA Social</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-logo">🔐</div>
+            <h2 class="auth-title">Vytvořit účet</h2>
+            <p style="text-align: center; color: var(--text-muted); font-size: 0.85rem; margin-top: 10px; margin-bottom: 25px;">Připoj se do NBA komunity</p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  <div class="alert alert-{{ 'danger' if category == 'danger' else 'success' }}">
+                    {{ message }}
+                  </div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+
+            <form action="{{ url_for('register') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label class="form-label">Uživatelské jméno</label>
+                    <input type="text" name="username" required class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">E-mail</label>
+                    <input type="email" name="email" required class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Heslo</label>
+                    <input type="password" name="password" placeholder="Min. 8 znaků + spec. znak" required class="form-input">
+                </div>
+                <button type="submit" class="btn-primary" style="background-color: #2563eb;">Zaregistrovat se</button>
+            </form>
+            
+            <p style="text-align: center; margin-top: 25px; font-size: 0.9rem; color: var(--text-muted);">
+                Již máš účet? <a href="{{ url_for('login') }}" style="color: var(--primary); text-decoration: none; font-weight: bold;">Přihlas se</a>
+            </p>
+        </div>
+    </div>
+</body>
+</html>

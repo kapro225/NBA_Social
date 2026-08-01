@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Post - HoopsHub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+    <style>
+        .post-full {
+            max-width: 900px;
+            margin: 80px auto;
+            padding: 20px;
+        }
+        .post-media { background: var(--bg-card); border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+        .post-media img, .post-media video { width: 100%; height: auto; display: block; max-height: 70vh; object-fit: contain; background: #0D1120; }
+        .post-details { margin-top: 14px; color: var(--text); }
+        .post-actions { margin-top: 12px; }
+        .reported-comment-preview { margin-top: 18px; padding: 16px; border-radius: 16px; background: rgba(248, 113, 113, 0.08); border: 1px solid rgba(248, 113, 113, 0.2); }
+        .reported-comment-preview strong { display: block; margin-bottom: 8px; color: #ef4444; }
+    </style>
+</head>
+<body class="app-body">
+    <header class="topbar">
+        <a href="{{ url_for('index') }}" class="topbar-brand">
+            <div class="brand-icon">🏀</div>
+            <span class="brand-name">HOOPSHUB</span>
+        </a>
+        <div class="topbar-right">
+            <a href="{{ url_for('notifications') }}" class="topbar-icon-btn topbar-bell-btn" title="Notifikace">
+                <i class="ti ti-bell" aria-hidden="true"></i>
+                {% if unread_notifications_count and unread_notifications_count > 0 %}
+                    <span class="notification-badge">{{ unread_notifications_count }}</span>
+                {% endif %}
+            </a>
+        </div>
+    </header>
+
+    <div class="post-full">
+        <a href="{{ url_for('index') }}" style="color:var(--text-muted); text-decoration:none; display:inline-block; margin-bottom:12px;">← Zpět na feed</a>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-holder" style="margin:18px 0;">
+                    {% for category, message in messages %}
+                        <div class="flash {{ category }}" style="padding:12px 16px; border-radius:12px; margin-bottom:10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08);">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="post-media">
+            {% if post.type == 'video' %}
+                <video src="{{ post.file_url }}" controls playsinline></video>
+            {% else %}
+                <img src="{{ post.file_url }}" alt="Příspěvek">
+            {% endif %}
+        </div>
+
+        <div class="post-details">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <img src="{{ url_for('static', filename='uploads/' + post.author.profile_pic) if post.author.profile_pic != 'default.png' else 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png' }}" alt="avatar" style="width:44px;height:44px;border-radius:50%;border:2px solid var(--orange);object-fit:cover;">
+                <div>
+                    <div style="font-weight:700; color:var(--text);">{{ post.author.username }}{% if post.author.role in ['creator','admin'] %} <span class="badge-creator">{{ post.author.role }}</span>{% endif %}</div>
+                    <div style="font-size:12px; color:var(--text-muted);">{{ post.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+                </div>
+            </div>
+
+            {% if highlight_comment %}
+            <div class="reported-comment-preview">
+                <strong>Nahlášený komentář</strong>
+                <div style="font-size:14px; color:var(--text); margin-bottom:6px;">{{ highlight_comment.comment_text }}</div>
+                <div style="font-size:12px; color:var(--text-muted);">Autor: {{ highlight_comment.user.username }}, napsáno {{ highlight_comment.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+            </div>
+            {% endif %}
+
+            <p style="margin-top:12px; color:var(--text);">{{ post.caption }}</p>
+
+            <div class="post-actions" style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+                <form action="{{ url_for('like_post', post_id=post.id) }}" method="POST" style="display:inline;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next_url" value="{{ url_for('view_post', post_id=post.id) }}">
+                    <button type="submit" class="action-btn {% if liked %}liked{% endif %}">
+                        <span class="like-ball">🏀</span>
+                        <span>{{ post.likes|length }}</span>
+                    </button>
+                </form>
+                {% if current_user.id == post.user_id %}
+                    <form action="{{ url_for('delete_post', post_id=post.id) }}" method="POST" onsubmit="return confirm('Opravdu chcete smazat tento příspěvek?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn-primary" style="background: #ef4444; border-color: rgba(239,68,68,0.25);">Smazat příspěvek</button>
+                    </form>
+                {% endif %}
+                {% if current_user.id != post.user_id %}
+                    <a href="{{ url_for('report_post', post_id=post.id) }}" class="btn-primary" style="background: #60A5FA; border-color: rgba(96,165,250,0.25);">Nahlásit jako nevhodné</a>
+                {% endif %}
+                {% if current_user.role == 'admin' %}
+                    <a href="{{ url_for('admin_dashboard') }}" class="btn-primary" style="background: #2563EB; border-color: rgba(37,99,235,0.25);">Správa</a>
+                {% endif %}
+            </div>
+
+            <div class="comments-panel" style="margin-top:18px;">
+                <div class="comments-section">
+                    {% for comment in post.comments %}
+                        <div class="comment-item" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                            <div>
+                                <span class="comment-user">{{ comment.user.username }}</span>
+                                <span>{{ comment.comment_text }}</span>
+                            </div>
+                            <div style="display:flex; gap:10px; align-items:center;">
+                                {% if comment.user_id != current_user.id %}
+                                    <a href="{{ url_for('report_comment', comment_id=comment.id) }}" style="font-size: 11px; color: #60A5FA; text-decoration: none;">Nahlásit</a>
+                                {% endif %}
+                                {% if current_user.role == 'admin' %}
+                                    <form action="{{ url_for('delete_comment', comment_id=comment.id) }}" method="POST" style="display:inline; margin:0;">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="comment-delete-btn" style="font-size: 11px; color: #ef4444; background: transparent; border: none; cursor: pointer;">Smazat</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="comment-item" style="padding: 12px 0; color: var(--text-muted);">Žádné komentáře. Buď první!</div>
+                    {% endfor %}
+                </div>
+                <form action="{{ url_for('add_comment', post_id=post.id) }}" method="POST" class="comment-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="text" name="comment_text" placeholder="Napiš komentář..." required class="comment-input">
+                    <button type="submit" class="comment-btn">Odeslat</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            function refreshNotificationCount() {
+                fetch('/api/notifications/unread-count')
+                    .then(function(r){ return r.json(); })
+                    .then(function(d){
+                        var bell = document.querySelector('.topbar-bell-btn');
+                        if (!bell) return;
+                        var badge = bell.querySelector('.notification-badge');
+                        var n = d.count || 0;
+                        if (n > 0) {
+                            if (!badge) {
+                                badge = document.createElement('span');
+                                badge.className = 'notification-badge';
+                                bell.appendChild(badge);
+                            }
+                            badge.textContent = n;
+                        } else if (badge) {
+                            badge.remove();
+                        }
+                    })
+                    .catch(function(){});
+            }
+            refreshNotificationCount();
+            setInterval(refreshNotificationCount, 60000);
+        });
+    </script>
+</body>
+</html>

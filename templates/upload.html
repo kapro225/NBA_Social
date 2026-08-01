@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nahrát příspěvek - HoopsHub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+</head>
+<body class="app-body">
+    <header class="topbar">
+        <a href="{{ url_for('index') }}" class="topbar-brand">
+            <div class="brand-icon">🏀</div>
+            <span class="brand-name">HOOPSHUB</span>
+        </a>
+
+        <button type="button" class="topbar-menu-btn" id="sidebarToggle" aria-label="Menu">
+            <i class="ti ti-menu-2" aria-hidden="true"></i>
+        </button>
+
+        <div class="topbar-search">
+            <i class="ti ti-search" aria-hidden="true"></i>
+            <input type="text" placeholder="Hledat hráče, týmy nebo momenty...">
+        </div>
+
+        <div class="topbar-right">
+            <a href="{{ url_for('profile', tab='nastaveni') }}" class="topbar-icon-btn" title="Nastavení">
+                <i class="ti ti-settings" aria-hidden="true"></i>
+            </a>
+            <a href="{{ url_for('notifications') }}" class="topbar-icon-btn topbar-bell-btn" title="Notifikace">
+                <i class="ti ti-bell" aria-hidden="true"></i>
+                {% if unread_notifications_count and unread_notifications_count > 0 %}
+                    <span class="notification-badge">{{ unread_notifications_count }}</span>
+                {% endif %}
+            </a>
+            <a href="{{ url_for('upload') }}" class="topbar-upload-btn">
+                <i class="ti ti-upload" style="font-size:14px;" aria-hidden="true"></i> Nahrát
+            </a>
+
+            <div class="topbar-user">
+                <a href="{{ url_for('profile') }}" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit;">
+                    <img src="{{ url_for('static', filename='uploads/' + current_user.profile_pic) if current_user.profile_pic != 'default.png' else 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png' }}" alt="Avatar" class="avatar">
+                    <span class="topbar-username">{{ current_user.username }}</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <div class="app-layout">
+        <!-- ── Sidebar ── -->
+        <aside class="sidebar">
+            <p class="sidebar-section-label">Oblíbení hráči</p>
+            
+            <!-- 🏀 Odkazy upraveny na reálná ID hráčů v databázi pro snadnou navigaci -->
+            <a href="{{ url_for('index', q='LeBron James') }}" class="sidebar-player">
+                <div class="player-avatar" style="background:#552583;">LJ</div>
+                <div class="player-info">
+                    <div class="player-name">LeBron James</div>
+                    <div class="player-team">LAL</div>
+                </div>
+            </a>
+            <a href="{{ url_for('index', q='Stephen Curry') }}" class="sidebar-player">
+                <div class="player-avatar" style="background:#1D428A;">SC</div>
+                <div class="player-info">
+                    <div class="player-name">Stephen Curry</div>
+                    <div class="player-team">GSW</div>
+                </div>
+            </a>
+            <a href="{{ url_for('index', q='Kevin Durant') }}" class="sidebar-player">
+                <div class="player-avatar" style="background:#1D1160;">KD</div>
+                <div class="player-info">
+                    <div class="player-name">Kevin Durant</div>
+                    <div class="player-team">PHX</div>
+                </div>
+            </a>
+            <a href="{{ url_for('index', q='Luka Dončić') }}" class="sidebar-player">
+                <div class="player-avatar" style="background:#00538C;">LD</div>
+                <div class="player-info">
+                    <div class="player-name">Luka Dončić</div>
+                    <div class="player-team">DAL</div>
+                </div>
+            </a>
+            <a href="{{ url_for('index', q='Giannis Antetokounmpo') }}" class="sidebar-player">
+                <div class="player-avatar" style="background:#00471B;">GA</div>
+                <div class="player-info">
+                    <div class="player-name">Giannis A.</div>
+                    <div class="player-team">MIL</div>
+                </div>
+            </a>
+            <a href="{{ url_for('index', q='Nikola Jokić') }}" class="sidebar-player">
+                <div class="player-avatar" style="background:#0E2240;">NJ</div>
+                <div class="player-info">
+                    <div class="player-name">Nikola Jokić</div>
+                    <div class="player-team">DEN</div>
+                </div>
+            </a>
+
+            <div class="sidebar-divider"></div>
+            <p class="sidebar-section-label" style="margin-top:0;">Navigace</p>
+
+            <a href="{{ url_for('index') }}" class="sidebar-nav-item">
+                <i class="ti ti-home" aria-hidden="true"></i> Domů (Feed)
+            </a>
+
+            {% if current_user.role in ['creator', 'admin'] %}
+                <a href="{{ url_for('upload') }}" class="sidebar-nav-item active">
+                    <i class="ti ti-circle-plus" aria-hidden="true"></i> Nový příspěvek
+                </a>
+            {% else %}
+                <a href="{{ url_for('become_creator') }}" class="sidebar-nav-item sidebar-become-creator" style="color: #60A5FA; border-left-color: transparent;">
+                    <i class="ti ti-rocket" aria-hidden="true"></i> Chci roli Creatora
+                </a>
+            {% endif %}
+
+            <div class="sidebar-divider"></div>
+
+            <a href="{{ url_for('logout') }}" class="sidebar-nav-item sidebar-logout">
+                <i class="ti ti-door-exit" aria-hidden="true"></i> Odhlásit se
+            </a>
+
+            {% if current_user.role == 'admin' %}
+                <div class="sidebar-divider"></div>
+                <p class="sidebar-section-label" style="margin-top:0;">Správa</p>
+                <a href="{{ url_for('admin_dashboard') }}" class="sidebar-nav-item" style="color:#60A5FA;">
+                    <i class="ti ti-layout-dashboard" aria-hidden="true"></i> Správa
+                </a>
+            {% endif %}
+        </aside>
+
+        <!-- ── Main Content ── -->
+        <main class="feed-main">
+            <div class="feed-header">
+                <h1 class="feed-title">Nahrát nový příspěvek</h1>
+            </div>
+
+            <div class="feed-tabs">
+                <button class="feed-tab active">Upload</button>
+            </div>
+
+            <div class="auth-card" style="max-width: 700px; margin-top: 1.5rem;">
+                <div class="auth-icon">🎬</div>
+                <h2 class="auth-title">Přidej video nebo obrázek</h2>
+                <p class="auth-subtitle">Vyber soubor a napiš popisek pro svůj příspěvek.</p>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                  {% if messages %}
+                    {% for category, message in messages %}
+                      <div class="alert alert-{{ 'danger' if category == 'danger' else 'success' }}">
+                        {{ message }}
+                      </div>
+                    {% endfor %}
+                  {% endif %}
+                {% endwith %}
+
+                <form action="{{ url_for('upload') }}" method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-group">
+                        <label class="form-label">Soubor</label>
+                        <input id="content_file" type="file" name="content_file" accept="image/*,video/*" required class="form-input">
+                        <p class="form-help">Povolené formáty: JPG, PNG, GIF, MP4, WEBM, MOV.</p>
+                    </div>
+                    <div id="file-preview" class="file-preview" style="display:none; margin-bottom:1rem;">
+                        <strong>Vybraný soubor:</strong>
+                        <span id="file-preview-name"></span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Popisek</label>
+                        <input type="text" name="caption" placeholder="Název videa..." class="form-input">
+                    </div>
+
+                    <button type="submit" class="btn-primary">Nahrát příspěvek</button>
+                </form>
+            </div>
+            
+            <script>
+                const fileInput = document.getElementById('content_file');
+                const preview = document.getElementById('file-preview');
+                const previewName = document.getElementById('file-preview-name');
+
+                if (fileInput) {
+                    fileInput.addEventListener('change', () => {
+                        const file = fileInput.files[0];
+                        if (!file) {
+                            preview.style.display = 'none';
+                            return;
+                        }
+                        previewName.textContent = `${file.name} (${Math.round(file.size / 1024)} KB)`;
+                        preview.style.display = 'block';
+                    });
+                }
+            </script>
+        </main>
+    </div>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<script>
+(function(){
+    var btn = document.getElementById('sidebarToggle');
+    var overlay = document.getElementById('sidebarOverlay');
+    if (!btn || !overlay) return;
+    function toggle(open) {
+        document.querySelector('.sidebar').classList.toggle('open', open);
+        overlay.classList.toggle('active', open);
+    }
+    btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        var sidebar = document.querySelector('.sidebar');
+        toggle(!sidebar.classList.contains('open'));
+    });
+    overlay.addEventListener('click', function() { toggle(false); });
+    window.addEventListener('resize', function() {
+        if (window.innerWidth > 768) toggle(false);
+    });
+})();
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+    function refreshNotificationCount() {
+        fetch('/api/notifications/unread-count')
+            .then(function(r){ return r.json(); })
+            .then(function(d){
+                var bell = document.querySelector('.topbar-bell-btn');
+                if (!bell) return;
+                var badge = bell.querySelector('.notification-badge');
+                var n = d.count || 0;
+                if (n > 0) {
+                    if (!badge) {
+                        badge = document.createElement('span');
+                        badge.className = 'notification-badge';
+                        bell.appendChild(badge);
+                    }
+                    badge.textContent = n;
+                } else if (badge) {
+                    badge.remove();
+                }
+            })
+            .catch(function(){});
+    }
+    refreshNotificationCount();
+    setInterval(refreshNotificationCount, 60000);
+});
+</script>
+</body>
+</html>

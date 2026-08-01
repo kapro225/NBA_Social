@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nahlásit obsah - HoopsHub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+    <style>
+        .report-page { max-width: 720px; margin: 90px auto 40px; padding: 0 20px; }
+        .report-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 30px; }
+        .report-card h1 { font-family: 'Barlow Condensed', sans-serif; font-size: 30px; color: var(--text); margin-bottom: 10px; }
+        .report-card p { color: var(--text-muted); margin-bottom: 20px; }
+        .form-group { margin-bottom: 18px; }
+        .form-help { color: var(--text-muted); font-size: 12px; margin-top: 6px; }
+        .btn-secondary { width: auto; padding: 11px 22px; background: transparent; border: 1px solid var(--border); color: var(--text); }
+        .report-select { width: 100%; background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px; color: var(--text); padding: 12px 14px; }
+    </style>
+</head>
+<body class="app-body">
+    <header class="topbar">
+        <a href="{{ url_for('index') }}" class="topbar-brand">
+            <div class="brand-icon">🏀</div>
+            <span class="brand-name">HOOPSHUB</span>
+        </a>
+    </header>
+
+    <div class="report-page">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-holder" style="margin-bottom:20px;">
+                    {% for category, message in messages %}
+                        <div class="flash {{ category }}" style="padding:12px 16px; border-radius:12px; margin-bottom:10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08);">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        <div class="report-card">
+            <h1>Nahlásit obsah</h1>
+            {% if target == 'post' %}
+                <p>Nahlásit příspěvek od <strong>{{ post.author.username }}</strong>.</p>
+                <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 24px;">
+                    <p style="margin:0; font-weight:700; color: var(--text);">{{ post.caption or 'Příspěvek bez popisku' }}</p>
+                </div>
+            {% else %}
+                <p>Nahlásit komentář od <strong>{{ comment.user.username }}</strong>.</p>
+                <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 24px;">
+                    <p style="margin:0; color: var(--text);">{{ comment.comment_text }}</p>
+                </div>
+            {% endif %}
+
+            <form method="POST" action="{% if target == 'post' %}{{ url_for('report_post', post_id=post.id) }}{% else %}{{ url_for('report_comment', comment_id=comment.id) }}{% endif %}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="reason" class="form-label">Důvod nahlášení</label>
+                    <select id="reason" name="reason" class="report-select" required>
+                        <option value="" disabled selected>Vyber důvod</option>
+                        <option value="Explicitní obsah">Explicitní obsah</option>
+                        <option value="Rasismus">Rasismus</option>
+                        <option value="Nenávistné projevy">Nenávistné projevy</option>
+                        <option value="Jiné">Jiné</option>
+                    </select>
+                </div>
+                <div class="form-group" id="custom-reason-group" style="display:none;">
+                    <label for="custom_reason" class="form-label">Jiný důvod</label>
+                    <textarea id="custom_reason" name="custom_reason" class="profile-input" rows="4" placeholder="Uveď vlastní důvod..." style="width:100%;"></textarea>
+                    <p class="form-help">Musíš popsat důvod nahlášení, pokud vybereš "Jiné".</p>
+                </div>
+                <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+                    <button type="submit" class="btn-primary" style="width:auto; padding: 12px 24px;">Odeslat nahlášení</button>
+                    <a href="{{ url_for('index') }}" class="btn-secondary">Zpět</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const reasonSelect = document.getElementById('reason');
+        const customGroup = document.getElementById('custom-reason-group');
+        if (reasonSelect) {
+            reasonSelect.addEventListener('change', () => {
+                if (reasonSelect.value === 'Jiné') {
+                    customGroup.style.display = 'block';
+                } else {
+                    customGroup.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

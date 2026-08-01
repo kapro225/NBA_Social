@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HoopsHub - Feed</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+</head>
+<body class="app-body">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="app-alerts">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ 'danger' if category == 'danger' else 'success' }}" style="margin:0;">
+              {{ message }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <header class="topbar">
+        <a href="{{ url_for('index') }}" class="topbar-brand">
+            <div class="brand-icon">🏀</div>
+            <span class="brand-name">HOOPSHUB</span>
+        </a>
+
+        <button type="button" class="topbar-menu-btn" id="sidebarToggle" aria-label="Menu">
+            <i class="ti ti-menu-2" aria-hidden="true"></i>
+        </button>
+
+        <form class="topbar-search" action="{{ url_for('index') }}" method="GET">
+            <i class="ti ti-search" aria-hidden="true"></i>
+            <input type="text" name="q" value="{{ search_query or '' }}" placeholder="Hledat videa podle názvu...">
+        </form>
+
+        <div class="topbar-right">
+            <a href="{{ url_for('profile', tab='nastaveni') }}" class="topbar-icon-btn" title="Nastavení">
+                <i class="ti ti-settings" aria-hidden="true"></i>
+            </a>
+            <a href="{{ url_for('notifications') }}" class="topbar-icon-btn topbar-bell-btn" title="Notifikace">
+                <i class="ti ti-bell" aria-hidden="true"></i>
+                {% if unread_notifications_count and unread_notifications_count > 0 %}
+                    <span class="notification-badge">{{ unread_notifications_count }}</span>
+                {% endif %}
+            </a>
+
+            {% if current_user.role in ['creator', 'admin'] %}
+                <a href="{{ url_for('upload') }}" class="topbar-upload-btn">
+                    <i class="ti ti-upload" style="font-size:14px;" aria-hidden="true"></i> Nahrát
+                </a>
+            {% endif %}
+
+            <div class="topbar-user">
+                <a href="{{ url_for('profile') }}" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit;">
+                    <img src="{{ url_for('static', filename='uploads/' + current_user.profile_pic) if current_user.profile_pic != 'default.png' else 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png' }}" alt="Avatar" class="avatar">
+                    <span class="topbar-username">{{ current_user.username }}</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <div class="app-layout">
+
+        <aside class="sidebar">
+
+            <p class="sidebar-section-label">Oblíbení hráči</p>
+
+            <a href="{{ url_for('index', q='LeBron James') }}" class="sidebar-player">
+                <div class="player-avatar" style="background:#552583;">LJ</div>
+                <div class="player-info">
+                    <div class="player-name">LeBron James</div>
+                    <div class="player-team">LAL</div>
+                </div>
+            </a>
+            <a href="{{ url_for('index', q='Stephen Curry') }}" class="sidebar-player">
+                <div class="player-avatar" style="background:#1D428A;">SC</div>
+                <div class="player-info">
+                    <div class="player-name">Stephen Curry</div>
+                    <div class="player-team">GSW</div>
+                </div>
+            </a>
+            <a href="{{ url_for('index', q='Kevin Durant') }}" class="sidebar-player">
+                <div class="player-avatar" style="background:#1D1160;">KD</div>
+                <div class="player-info">
+                    <div class="player-name">Kevin Durant</div>
+                    <div class="player-team">PHX</div>
+                </div>
+            </a>
+            <a href="{{ url_for('index', q='Luka Dončić') }}" class="sidebar-player">
+                <div class="player-avatar" style="background:#00538C;">LD</div>
+                <div class="player-info">
+                    <div class="player-name">Luka Dončić</div>
+                    <div class="player-team">DAL</div>
+                </div>
+            </a>
+            <a href="{{ url_for('index', q='Giannis Antetokounmpo') }}" class="sidebar-player">
+                <div class="player-avatar" style="background:#00471B;">GA</div>
+                <div class="player-info">
+                    <div class="player-name">Giannis A.</div>
+                    <div class="player-team">MIL</div>
+                </div>
+            </a>
+            <a href="{{ url_for('index', q='Nikola Jokić') }}" class="sidebar-player">
+                <div class="player-avatar" style="background:#0E2240;">NJ</div>
+                <div class="player-info">
+                    <div class="player-name">Nikola Jokić</div>
+                    <div class="player-team">DEN</div>
+                </div>
+            </a>
+
+            <div class="sidebar-divider"></div>
+            <p class="sidebar-section-label" style="margin-top:0;">Navigace</p>
+
+            <a href="{{ url_for('index') }}" class="sidebar-nav-item active">
+                <i class="ti ti-home" aria-hidden="true"></i> Domů (Feed)
+            </a>
+
+            {% if current_user.role in ['creator', 'admin'] %}
+                <a href="{{ url_for('upload') }}" class="sidebar-nav-item">
+                    <i class="ti ti-circle-plus" aria-hidden="true"></i> Nový příspěvek
+                </a>
+            {% else %}
+                <a href="{{ url_for('become_creator') }}" class="sidebar-nav-item sidebar-become-creator" style="color: #60A5FA; border-left-color: transparent;">
+                    <i class="ti ti-rocket" aria-hidden="true"></i> Chci roli Creatora
+                </a>
+            {% endif %}
+
+            <div class="sidebar-divider"></div>
+
+            <a href="{{ url_for('logout') }}" class="sidebar-nav-item sidebar-logout">
+                <i class="ti ti-door-exit" aria-hidden="true"></i> Odhlásit se
+            </a>
+
+            {% if current_user.role == 'admin' %}
+                <div class="sidebar-divider"></div>
+                <p class="sidebar-section-label" style="margin-top:0;">Správa</p>
+                <a href="{{ url_for('admin_dashboard') }}" class="sidebar-nav-item" style="color:#60A5FA;">
+                    <i class="ti ti-layout-dashboard" aria-hidden="true"></i> Správa
+                </a>
+            {% endif %}
+        </aside>
+
+        <main class="feed-main">
+
+            <div class="feed-header">
+                <h1 class="feed-title">{% if search_query %}Výsledky pro: „{{ search_query }}"{% else %}Nejnovější NBA videa{% endif %}</h1>
+                {% if search_query %}
+                    <a href="{{ url_for('index') }}" class="feed-tab" style="text-decoration:none;">✕ Zrušit hledání</a>
+                {% endif %}
+            </div>
+
+            {% if not search_query %}
+            <div class="feed-tabs">
+                <a href="{{ url_for('index', tab='trending') }}" class="feed-tab {{ 'active' if active_tab == 'trending' else '' }}">Trending</a>
+                <a href="{{ url_for('index', tab='newest') }}" class="feed-tab {{ 'active' if active_tab == 'newest' else '' }}">Nejnovější</a>
+            </div>
+            {% endif %}
+
+            {% if not posts %}
+                <div class="empty-state">
+                    <span class="empty-state-icon">🎬</span>
+                    <h2>{% if search_query %}Žádná videa pro „{{ search_query }}"{% else %}Zatím žádné příspěvky{% endif %}</h2>
+                    <p>{% if search_query %}Zkus jiný název nebo méně slov.{% else %}Jakmile uživatelé s rolí Creator nahrají svá videa, objeví se přímo zde!{% endif %}</p>
+                </div>
+            {% else %}
+                <div class="posts-grid">
+                    {% for post in posts %}
+                        <article class="post-card">
+
+                            <a href="{{ url_for('view_post', post_id=post.id) }}" class="post-link" style="text-decoration:none;color:inherit;">
+                            <div class="post-thumb">
+                                {% if post.type == 'video' %}
+                                    <video data-post-id="{{ post.id }}" src="{{ post.file_url }}" preload="metadata"></video>
+                                    <div class="post-play-overlay">
+                                        <i class="ti ti-player-play-filled" aria-hidden="true"></i>
+                                    </div>
+                                    <span class="post-duration">--:--</span>
+                                {% else %}
+                                    <img src="{{ post.file_url }}" alt="NBA Post" loading="lazy">
+                                {% endif %}
+                            </div>
+                            </a>
+
+                            <div class="post-info">
+                                <p class="post-caption">{{ post.caption }}</p>
+
+                                <div class="post-meta">
+                                    <span>
+                                        {{ post.author.username }}
+                                        {% if post.author.role in ['creator', 'admin'] %}
+                                            <span class="badge-creator">Creator</span>
+                                        {% endif %}
+                                    </span>
+                                    <span>{{ post.created_at.strftime('%d.%m.%Y') }}</span>
+                                </div>
+                                <div class="post-actions">
+                                    <form action="{{ url_for('like_post', post_id=post.id) }}" method="POST" style="display:inline;">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="next_url" value="{{ request.full_path }}">
+                                        <button type="submit" class="action-btn {% if post.id in liked_post_ids %}liked{% endif %}">
+                                            <span class="like-ball">🏀</span>
+                                            <span>{{ post.likes|length }}</span>
+                                        </button>
+                                    </form>
+                                    <button type="button" class="action-btn comment-open-modal-btn" data-source="comments-{{ post.id }}">
+                                        <span>💬</span>
+                                        <span>{{ post.comments|length }}</span>
+                                    </button>
+                                    {% if post.user_id != current_user.id %}
+                                    <a href="{{ url_for('report_post', post_id=post.id) }}" class="action-btn" style="text-decoration:none;">
+                                        <i class="ti ti-flag" aria-hidden="true"></i>
+                                        <span>Nahlásit</span>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="post-author">
+                                <div class="post-avatar-wrap">
+                                    <img src="{{ url_for('static', filename='uploads/' + post.author.profile_pic) if post.author.profile_pic != 'default.png' else 'https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png' }}" alt="Avatar" class="post-avatar">
+                                </div>
+                                
+                                <div>
+                                    <span class="post-username">{{ post.author.username }}</span>
+                                    {% if post.author.role in ['creator', 'admin'] %}
+                                        <span class="badge-creator">{{ post.author.role }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="comment-source" id="comments-{{ post.id }}" style="display:none;">
+                                <div class="comments-section">
+                                    {% for comment in post.comments %}
+                                        <div class="comment-item" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                                            <div>
+                                                <span class="comment-user">{{ comment.user.username }}</span>
+                                                <span>{{ comment.comment_text }}</span>
+                                            </div>
+                                            <div style="display:flex; gap:10px; align-items:center;">
+                                                {% if comment.user_id != current_user.id %}
+                                                    <a href="{{ url_for('report_comment', comment_id=comment.id) }}" style="font-size: 11px; color: #60A5FA; text-decoration: none;">Nahlásit</a>
+                                                {% endif %}
+                                                {% if current_user.role == 'admin' %}
+                                                    <form action="{{ url_for('delete_comment', comment_id=comment.id) }}" method="POST" style="display:inline; margin:0;">
+                                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                        <button type="submit" class="comment-delete-btn" style="font-size: 11px; color: #ef4444; background: transparent; border: none; cursor: pointer;">Smazat</button>
+                                                    </form>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    {% else %}
+                                        <div class="comment-item" style="padding: 12px 0; color: var(--text-muted);">Žádné komentáře. Buď první!</div>
+                                    {% endfor %}
+                                </div>
+                                <form action="{{ url_for('add_comment', post_id=post.id) }}" method="POST" class="comment-form">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="text" name="comment_text" placeholder="Napiš komentář..." required class="comment-input">
+                                    <button type="submit" class="comment-btn">Odeslat</button>
+                                </form>
+                            </div>
+
+                        </article>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+        </main>
+    </div>
+
+<script>
+// compute and display video durations on grid
+document.addEventListener('DOMContentLoaded', function(){
+    document.querySelectorAll('.post-thumb video').forEach(video => {
+        // When metadata is loaded, set duration text
+        video.addEventListener('loadedmetadata', () => {
+            const dur = Math.floor(video.duration || 0);
+            const el = video.closest('.post-thumb').querySelector('.post-duration');
+            if (el) el.textContent = formatTime(dur);
+        });
+    });
+
+    function formatTime(sec){
+        if (!sec) return '--:--';
+        const h = Math.floor(sec/3600);
+        const m = Math.floor((sec%3600)/60);
+        const s = sec%60;
+        if (h>0) return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+        return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+
+    function setupCommentModals() {
+        const modalOverlay = document.getElementById('comment-modal-overlay');
+        const modalContent = document.getElementById('comment-modal-content');
+        const closeButton = modalOverlay.querySelector('.comment-modal-close');
+
+        function closeModal() {
+            modalOverlay.classList.add('hidden');
+            document.body.classList.remove('modal-open');
+            modalContent.innerHTML = '';
+        }
+
+        document.querySelectorAll('.comment-open-modal-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                const sourceId = button.dataset.source;
+                const source = document.getElementById(sourceId);
+                if (!source) return;
+                modalContent.innerHTML = source.innerHTML;
+                modalOverlay.classList.remove('hidden');
+                document.body.classList.add('modal-open');
+            });
+        });
+
+        closeButton.addEventListener('click', closeModal);
+        modalOverlay.addEventListener('click', event => {
+            if (event.target === modalOverlay) {
+                closeModal();
+            }
+        });
+    }
+
+    setupCommentModals();
+});
+</script>
+
+<div class="comment-modal-overlay hidden" id="comment-modal-overlay">
+    <div class="comment-modal" role="dialog" aria-modal="true" aria-labelledby="comment-modal-title">
+        <button type="button" class="comment-modal-close" aria-label="Zavřít komentáře">✕</button>
+        <h2 id="comment-modal-title">Komentáře</h2>
+        <div class="comment-modal-content" id="comment-modal-content"></div>
+    </div>
+</div>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<script>
+(function(){
+    var btn = document.getElementById('sidebarToggle');
+    var overlay = document.getElementById('sidebarOverlay');
+    if (!btn || !overlay) return;
+    function toggle(open) {
+        document.querySelector('.sidebar').classList.toggle('open', open);
+        overlay.classList.toggle('active', open);
+    }
+    btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        var sidebar = document.querySelector('.sidebar');
+        toggle(!sidebar.classList.contains('open'));
+    });
+    overlay.addEventListener('click', function() { toggle(false); });
+    window.addEventListener('resize', function() {
+        if (window.innerWidth > 768) toggle(false);
+    });
+})();
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+    function refreshNotificationCount() {
+        fetch('/api/notifications/unread-count')
+            .then(function(r){ return r.json(); })
+            .then(function(d){
+                var bell = document.querySelector('.topbar-bell-btn');
+                if (!bell) return;
+                var badge = bell.querySelector('.notification-badge');
+                var n = d.count || 0;
+                if (n > 0) {
+                    if (!badge) {
+                        badge = document.createElement('span');
+                        badge.className = 'notification-badge';
+                        bell.appendChild(badge);
+                    }
+                    badge.textContent = n;
+                } else if (badge) {
+                    badge.remove();
+                }
+            })
+            .catch(function(){});
+    }
+    refreshNotificationCount();
+    setInterval(refreshNotificationCount, 60000);
+});
+</script>
+</body>
+</html>

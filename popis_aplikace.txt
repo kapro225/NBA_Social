@@ -1,0 +1,17 @@
+Účel aplikace
+Specializovaná sociální síť: Webová platforma HoopsHub funguje jako tématická sociální síť pro basketbalové nadšence, inspirovaná formátem platformy YouTube.
+Multimediální obsah: Prostředí slouží ke sledování a sdílení videí, sestřihů a zajímavých momentů ze světa basketbalu a NBA.
+Komunitní interakce: Uživatelé mohou příspěvky komentovat v diskuzích nebo je hodnotit pomocí tématického lajkování (místo klasického palce nahoru se využívá ikona basketbalového míčku).
+Uživatelské role a oprávnění
+Běžný Uživatel (user)
+Výchozí stav ihned po registraci a přihlášení (uživatel zatím nemá speciální tvůrčí roli).
+Má přístup pouze ke čtení a prohlížení – může sledovat multimediální obsah publikovaný ostatními, psát komentáře a udělovat hodnocení.
+Tvůrce Obsahu (creator)
+Status, o který musí uživatel v aplikaci aktivně zažádat.
+Podmínkou pro získání této role je povinné odsouhlasení licenčních podmínek komunity.
+Po schválení získává možnost nahrávat a publikovat na platformu vlastní basketbalová videa a příspěvky.
+Administrátor (admin)
+Disponuje přístupem do dedikovaného Administrátorského panelu pro celkovou správu a dohled nad chodem aplikace.
+V reálném čase vidí přehled všech nahlášených incidentů (závadné komentáře, nevhodný obsah).
+Má pravomoc udělit uživateli ban (zablokování účtu) v případě porušení pravidel.
+Může dotčeným uživatelům zasílat systémové upozorňující notifikace a zprávy.

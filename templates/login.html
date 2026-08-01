@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Přihlášení - HoopsHub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+</head>
+<body>
+    <div class="auth-container">
+
+        <div class="auth-brand">
+            <div class="brand-icon">🏀</div>
+            <span class="brand-name">HOOPSHUB</span>
+        </div>
+
+        <div class="auth-card">
+
+            <h2 class="auth-title">Vítej zpět</h2>
+            
+            <p class="auth-subtitle">Přihlas se a sleduj nejlepší NBA momenty</p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  <div class="alert alert-{{ 'danger' if category == 'danger' else 'success' }}">{{ message }}</div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+
+            <form action="{{ url_for('login') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label class="form-label">Uživatelské jméno</label>
+                    <div class="input-wrap">
+                        <i class="ti ti-user input-icon" aria-hidden="true"></i>
+                        <input type="text" name="username" required class="form-input" placeholder="tvoje_jmeno">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Heslo</label>
+                    <div class="input-wrap">
+                        <i class="ti ti-lock input-icon" aria-hidden="true"></i>
+                        <input type="password" name="password" required class="form-input" placeholder="••••••••">
+                    </div>
+                </div>
+
+                <div class="check-row">
+                    <label class="check-label">
+                        <input type="checkbox"> Zapamatovat si mě
+                    </label>
+                    <a href="{{ url_for('forgot_password') }}" class="link-muted">Zapomenuté heslo?</a>
+                </div>
+
+                <button type="submit" class="btn-primary">
+                    <i class="ti ti-player-play" aria-hidden="true"></i> Přihlásit se
+                </button>
+            </form>
+
+            <div class="auth-footer">
+                Nemáš účet? <a href="{{ url_for('register') }}">Registruj se</a>
+            </div>
+        </div>
+
+        <p class="page-tagline">Sleduj nejlepší NBA momenty. Vše na jednom místě.</p>
+    </div>
+</body>
+</html>

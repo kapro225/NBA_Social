@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ověření kódu - HoopsHub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+</head>
+<body>
+    <div class="auth-container">
+
+        <div class="auth-brand">
+            <div class="brand-icon">🏀</div>
+            <span class="brand-name">HOOPSHUB</span>
+        </div>
+
+        <div class="auth-card">
+
+            <div class="auth-icon">📧</div>
+            <h2 class="auth-title">Ověření kódu</h2>
+            <p class="auth-subtitle">Zadej kód z e-mailu pro reset hesla</p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  <div class="alert alert-{{ 'danger' if category == 'danger' else 'success' }}">{{ message }}</div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label class="form-label" style="text-align:center; display:block;">Resetovací kód</label>
+                    <input type="text" name="code" placeholder="123456" maxlength="6" required
+                           class="form-input code-input">
+                </div>
+                <button type="submit" class="btn-primary">
+                    <i class="ti ti-shield-check" aria-hidden="true"></i> Ověřit kód
+                </button>
+            </form>
+
+            <div class="auth-footer" style="margin-top: 1.25rem;">
+                <a href="{{ url_for('forgot_password') }}" class="link-muted">← Zadat e-mail znovu</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

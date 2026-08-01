@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zabanován - HoopsHub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .banned-page { max-width: 700px; margin: 90px auto; padding: 20px; text-align: center; }
+        .banned-card { background: var(--bg-card); border: 1px solid rgba(239,68,68,0.15); border-radius: 24px; padding: 40px 30px; }
+        .banned-card h1 { margin-bottom: 18px; color: #ef4444; }
+        .banned-card p { color: var(--text); margin-bottom: 24px; font-size: 16px; }
+        .banned-card .btn-primary { background: #ef4444; border-color: rgba(239,68,68,0.25); }
+        .banned-card .btn-secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    </style>
+</head>
+<body class="app-body">
+    <header class="topbar">
+        <a href="{{ url_for('index') }}" class="topbar-brand">
+            <div class="brand-icon">🏀</div>
+            <span class="brand-name">HOOPSHUB</span>
+        </a>
+    </header>
+    <div class="banned-page">
+        <div class="banned-card">
+            <h1>BYL JSTE ZABANNOVAN</h1>
+            <p>Tvůj účet byl administrátorem zablokován za porušení pravidel. Pokud si myslíš, že se jedná o omyl, kontaktuj podporu.</p>
+            <a href="{{ url_for('logout') }}" class="btn-primary">Odhlásit se</a>
+            <a href="{{ url_for('index') }}" class="btn-secondary" style="margin-left: 10px;">Zpět na domovskou</a>
+        </div>
+    </div>
+</body>
+</html>

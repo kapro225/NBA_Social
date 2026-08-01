@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifikace - HoopsHub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+</head>
+<body class="app-body">
+    <header class="topbar">
+        <a href="{{ url_for('index') }}" class="topbar-brand">
+            <div class="brand-icon">🏀</div>
+            <span class="brand-name">HOOPSHUB</span>
+        </a>
+        <div class="topbar-right">
+            <a href="{{ url_for('notifications') }}" class="topbar-icon-btn topbar-bell-btn" title="Notifikace">
+                <i class="ti ti-bell" aria-hidden="true"></i>
+            </a>
+            <a href="{{ url_for('index') }}" class="topbar-icon-btn" title="Zpět na feed">
+                <i class="ti ti-arrow-left" aria-hidden="true"></i>
+            </a>
+        </div>
+    </header>
+
+    <main class="notification-page">
+        <h1 style="color: var(--text); font-size: 2rem; margin-bottom: 18px;">Notifikace</h1>
+        {% if not notifications %}
+            <div class="notification-empty">
+                <p>Nemáš žádné notifikace.</p>
+                <p>Jakmile ti správce pošle zprávu nebo se smaže obsah, zobrazí se zde.</p>
+            </div>
+        {% else %}
+            <form action="{{ url_for('clear_notifications') }}" method="post" class="notification-clear-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn-secondary">Vymazat vše</button>
+            </form>
+            {% for note in notifications %}
+                <div class="notification-card {% if not note.is_read %}unread{% endif %} {% if note.category in ['warning', 'content', 'report'] %}admin-notification{% endif %} {% if note.category == 'report' %}report-notification{% endif %}">
+                    <div class="notification-meta">
+                        <span>{% if note.category in ['warning', 'content', 'report'] %}Administrátor{% else %}{{ note.category|capitalize }}{% endif %}</span>
+                        <span>{{ note.created_at.strftime('%d.%m.%Y %H:%M') }}</span>
+                    </div>
+                    <p>{{ note.message }}</p>
+                    <form action="{{ url_for('delete_notification', notification_id=note.id) }}" method="post" class="notification-delete-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn-ghost">Smazat</button>
+                    </form>
+                </div>
+            {% endfor %}
+        {% endif %}
+    </main>
+</body>
+</html>
